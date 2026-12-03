@@ -228,9 +228,16 @@ struct cnxctx * fd_cnx_serv_accept(struct cnxctx * serv)
 	CHECK_PARAMS_DO(serv, return NULL);
 
 	/* Accept the new connection -- this is blocking until new client enters or until cancellation */
-	CHECK_SYS_DO( cli_sock = accept(serv->cc_socket, (sSA *)&ss, &ss_len), return NULL );
+	cli_sock = accept(serv->cc_socket, (sSA *)&ss, &ss_len);
+	if (cli_sock < 0)
+		return NULL;
 
-	CHECK_MALLOC_DO( cli = fd_cnx_init(1), { shutdown(cli_sock, SHUT_RDWR); close(cli_sock); return NULL; } );
+	CHECK_MALLOC_DO( cli = fd_cnx_init(1), {
+		shutdown(cli_sock, SHUT_RDWR);
+		close(cli_sock);
+		errno = ENOMEM;
+		return NULL;
+	} );
 	cli->cc_socket = cli_sock;
 	cli->cc_family = serv->cc_family;
 	cli->cc_proto = serv->cc_proto;
@@ -266,8 +273,26 @@ struct cnxctx * fd_cnx_serv_accept(struct cnxctx * serv)
 #ifndef DISABLE_SCTP
 	/* SCTP-specific handlings */
 	if (cli->cc_proto == IPPROTO_SCTP) {
-		/* Retrieve the number of streams */
-		CHECK_FCT_DO( fd_sctp_get_str_info( cli->cc_socket, &cli->cc_sctp_para.str_in, &cli->cc_sctp_para.str_out, NULL ), {fd_cnx_destroy(cli); return NULL;} );
+		int ret;
+
+		ret = fd_sctp_get_str_info(cli->cc_socket, &cli->cc_sctp_para.str_in,
+				&cli->cc_sctp_para.str_out, NULL);
+		if (ret) {
+			LOG_E("Cannot get SCTP stream information for '%s': %s",
+				fd_cnx_getid(cli), strerror(ret));
+			fd_cnx_destroy(cli);
+
+			/* The peer may have disconnected after accept(). Report
+			 * the discarded connection as aborted so fd_server_accept()
+			 * keeps listening. Preserve the delay for resource errors.
+			 * Set errno after cleanup, which may have changed it. */
+			if (ret == ENOMEM || ret == ENOBUFS)
+				errno = ret;
+			else
+				errno = ECONNABORTED;
+			return NULL;
+		}
+
 		if (cli->cc_sctp_para.str_out < cli->cc_sctp_para.str_in)
 			cli->cc_sctp_para.pairs = cli->cc_sctp_para.str_out;
 		else
