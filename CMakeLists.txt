@@ -14,7 +14,7 @@ SET(FD_PROJECT_VERSION_MINOR 5)
 SET(FD_PROJECT_VERSION_REV 0)
 
 # Version of the API with the library
-SET(FD_PROJECT_VERSION_API 6)
+SET(FD_PROJECT_VERSION_API 7)
 
 # The test framework, using CTest and CDash.
 INCLUDE(CTest)

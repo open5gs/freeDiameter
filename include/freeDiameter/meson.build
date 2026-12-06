@@ -35,7 +35,7 @@ freeDiameter_host_conf.set('FD_PROJECT_VERSION_MINOR', version_arr[1].to_int())
 freeDiameter_host_conf.set('FD_PROJECT_VERSION_REV',  version_arr[2].to_int())
 
 # Version of the API with the library
-freeDiameter_host_conf.set('FD_PROJECT_VERSION_API', 6)
+freeDiameter_host_conf.set('FD_PROJECT_VERSION_API', 7)
 freeDiameter_host_conf.set_quoted('DEFAULT_CONF_PATH',
         freeDiameter_sysconfdir)
 freeDiameter_host_conf.set_quoted('DEFAULT_EXTENSIONS_PATH',
