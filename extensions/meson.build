@@ -24,15 +24,16 @@ fd_ext_sources = ('''
     dict_dcca
 '''.split())
 
+fd_dictionary_extension_targets = []
 foreach s : fd_ext_sources
-    shared_module(s,
+    fd_dictionary_extension_targets += [shared_module(s,
             sources : [files(join_paths(s, s+'.c'))],
             include_directories : freeDiameter_includes,
             dependencies : libfdcore_dep,
             name_prefix : '',
             name_suffix : 'fdx',
             install : true,
-            install_dir : freeDiameter_extensionsdir)
+            install_dir : freeDiameter_extensionsdir)]
 endforeach
 
 subdir('dict_dcca_3gpp')
