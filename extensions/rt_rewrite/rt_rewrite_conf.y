@@ -49,6 +49,7 @@
 
 /* Forward declaration */
 int yyparse(char * conffile);
+int rt_rewrite_conflex_destroy(void);
 void rt_rewrite_confrestart(FILE *input_file);
 
 /* copied from libfdproto/dictionary.c because the symbol is not public */
@@ -190,6 +191,7 @@ int rt_rewrite_conf_handle(char * conffile)
 	ret = yyparse(conffile);
 
 	fclose(rt_rewrite_confin);
+	CHECK_FCT(rt_rewrite_conflex_destroy());
 
 	if (ret != 0) {
 		TRACE_DEBUG(INFO, "rt_rewrite: unable to parse the configuration file.");
